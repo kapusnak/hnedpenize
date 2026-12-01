@@ -128,14 +128,19 @@ test("missing VIN and contract length render as placeholders", () => {
   assert.match(mail.notifyHtml, />---</)
 })
 
-test("phones and e-mails are plain text, not tel or mailto links", () => {
+/** Anchor without href: not a click target, and clients skip autolink inside it. */
+function contactAnchor(value: string): string {
+  return `<a style="color:#333333;text-decoration:none;cursor:text;pointer-events:none;">${value}</a>`
+}
+
+test("phones and e-mails are anchors without href, not tel or mailto links", () => {
   const mail = build()
   const hidden = /[\u00AD\u200B\u200C\u200D\u2060\uFEFF]/
 
   for (const html of [mail.notifyHtml, mail.clientHtml]) {
-    assert.doesNotMatch(html, /<\s*a\b/i)
     assert.doesNotMatch(html, /(?:tel|mailto|sms):/i)
     assert.doesNotMatch(html, /wa\.me|api\.whatsapp\.com/i)
+    assert.doesNotMatch(html, /<a\b[^>]*\bhref\s*=/i)
     assert.equal(
       html.includes(
         '<meta name="format-detection" content="telephone=no, email=no, address=no, date=no">',
@@ -145,28 +150,29 @@ test("phones and e-mails are plain text, not tel or mailto links", () => {
     assert.match(html, /a\[x-apple-data-detectors\]/)
     assert.equal(hidden.test(html), false)
     assert.match(html, /^<!DOCTYPE html>/)
+
+    const anchors = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)]
+    assert.ok(anchors.length > 0)
+    for (const [, attrs, inner] of anchors) {
+      assert.equal(
+        attrs,
+        ' style="color:#333333;text-decoration:none;cursor:text;pointer-events:none;"',
+      )
+      assert.doesNotMatch(inner, /^\s|\s$/)
+      assert.equal(hidden.test(inner), false)
+    }
   }
 
-  assert.match(
-    mail.notifyHtml,
-    /class="contact-plain" style="color: #333333; text-decoration: none;">\+420 777 111 222</,
+  assert.equal(mail.notifyHtml.includes(contactAnchor("+420 777 111 222")), true)
+  assert.equal(mail.notifyHtml.includes(contactAnchor("jan@example.cz")), true)
+  assert.equal(mail.clientHtml.includes(contactAnchor("+420 776 722 175")), true)
+  assert.equal(mail.clientHtml.includes(contactAnchor("+420 777 400 256")), true)
+  assert.equal(mail.clientHtml.includes(contactAnchor("info@hnedpenize.cz")), true)
+  assert.equal(
+    (mail.clientHtml.match(/<a\b/gi) ?? []).length,
+    3,
   )
-  assert.match(
-    mail.notifyHtml,
-    /class="contact-plain" style="color: #333333; text-decoration: none;">jan@example\.cz</,
-  )
-  assert.match(
-    mail.clientHtml,
-    /class="contact-plain" style="color: #333333; text-decoration: none;">\+420 776 722 175</,
-  )
-  assert.match(
-    mail.clientHtml,
-    /class="contact-plain" style="color: #333333; text-decoration: none;">\+420 777 400 256</,
-  )
-  assert.match(
-    mail.clientHtml,
-    /class="contact-plain" style="color: #333333; text-decoration: none;">info@hnedpenize\.cz</,
-  )
+  assert.equal((mail.notifyHtml.match(/<a\b/gi) ?? []).length, 2)
   assert.match(mail.clientHtml, /text-decoration: underline;/)
 
   assert.doesNotMatch(mail.notifyText, /(?:tel|mailto|sms):/i)
@@ -180,8 +186,10 @@ test("phones and e-mails are plain text, not tel or mailto links", () => {
 
   const callback = build({ source: "cta", email: undefined, name: undefined, amount: undefined })
   assert.match(callback.notifyHtml, />---</)
-  assert.doesNotMatch(callback.notifyHtml, /mailto:/i)
-  assert.match(callback.notifyHtml, /\+420 777 111 222/)
+  assert.equal(callback.notifyHtml.includes(contactAnchor("---")), false)
+  assert.equal(callback.notifyHtml.includes(contactAnchor("+420 777 111 222")), true)
+  assert.equal((callback.notifyHtml.match(/<a\b/gi) ?? []).length, 1)
+  assert.doesNotMatch(callback.notifyHtml, /mailto:|href\s*=/i)
   assert.match(callback.notifySubject, /Callback/)
 })
 

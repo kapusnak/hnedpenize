@@ -157,20 +157,19 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Phone numbers and e-mail addresses as selectable plain text.
- * No `tel:` / `mailto:` (or other) URL scheme — the visible characters are
- * exactly `value`, with no zero-width or other hidden characters.
- * Inline color matches the body text (`#333333`), not a link blue.
+ * Phone or e-mail inside one anchor that has no `href`.
+ * Clients that already see an `<a>` do not autolink the text again, and
+ * without `href` the anchor is not a click target. The visible characters
+ * are exactly `value` — no zero-width or other hidden characters, no extra
+ * spaces inside the tag.
  */
 function plainContact(value: string): string {
-  return `<span class="contact-plain" style="color: #333333; text-decoration: none;">${escapeHtml(value)}</span>`
+  return `<a style="color:#333333;text-decoration:none;cursor:text;pointer-events:none;">${escapeHtml(value)}</a>`
 }
 
 /**
  * Document shell so Apple Mail / iOS honor format-detection and the
- * `x-apple-data-detectors` reset. The `.contact-plain a` rule only restyles
- * a phone or e-mail if a client autolinks inside that span; real website
- * anchors (if any) stay untouched.
+ * `x-apple-data-detectors` reset. Website anchors, if any, are not restyled.
  */
 function wrapEmailDocument(innerHtml: string): string {
   return `<!DOCTYPE html>
@@ -187,14 +186,6 @@ function wrapEmailDocument(innerHtml: string): string {
     font-family: inherit !important;
     font-weight: inherit !important;
     line-height: inherit !important;
-  }
-  .contact-plain a,
-  .contact-plain a:link,
-  .contact-plain a:visited {
-    color: #333333 !important;
-    text-decoration: none !important;
-    font-weight: inherit !important;
-    pointer-events: none !important;
   }
 </style>
 </head>

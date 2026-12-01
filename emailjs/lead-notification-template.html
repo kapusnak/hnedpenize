@@ -1,7 +1,7 @@
 <!--
   Legacy reference HTML (unused). Production e-mails are built in lib/lead-email.ts,
   which sends a full document with format-detection and the x-apple-data-detectors reset.
-  Phone and e-mail stay plain text here as well (no tel: / mailto:).
+  Phone and e-mail are anchors without href (no tel: / mailto:), so they are not clickable.
 -->
 <div style="font-family: system-ui, sans-serif, Arial; font-size: 14px; color: #333333; max-width: 450px; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; background-color: #ffffff;">
 
@@ -27,11 +27,11 @@
                 </tr>
                 <tr>
                     <td style="padding: 5px 0;"><strong>Telefon:</strong></td>
-                    <td style="padding: 5px 0; text-align: right;"><span class="contact-plain" style="color: #333333; text-decoration: none;">{{phoneDisplay}}</span></td>
+                    <td style="padding: 5px 0; text-align: right;"><a style="color:#333333;text-decoration:none;cursor:text;pointer-events:none;">{{phoneDisplay}}</a></td>
                 </tr>
                 <tr>
                     <td style="padding: 5px 0;"><strong>E-mail:</strong></td>
-                    <td style="padding: 5px 0; text-align: right;"><span class="contact-plain" style="color: #333333; text-decoration: none;">{{email}}</span></td>
+                    <td style="padding: 5px 0; text-align: right;"><a style="color:#333333;text-decoration:none;cursor:text;pointer-events:none;">{{email}}</a></td>
                 </tr>
                 <tr>
                     <td style="padding: 5px 0; vertical-align: top;"><strong>Adresa nemovitosti:</strong></td>
