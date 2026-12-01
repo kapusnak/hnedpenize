@@ -128,6 +128,63 @@ test("missing VIN and contract length render as placeholders", () => {
   assert.match(mail.notifyHtml, />---</)
 })
 
+test("phones and e-mails are plain text, not tel or mailto links", () => {
+  const mail = build()
+  const hidden = /[\u00AD\u200B\u200C\u200D\u2060\uFEFF]/
+
+  for (const html of [mail.notifyHtml, mail.clientHtml]) {
+    assert.doesNotMatch(html, /<\s*a\b/i)
+    assert.doesNotMatch(html, /(?:tel|mailto|sms):/i)
+    assert.doesNotMatch(html, /wa\.me|api\.whatsapp\.com/i)
+    assert.equal(
+      html.includes(
+        '<meta name="format-detection" content="telephone=no, email=no, address=no, date=no">',
+      ),
+      true,
+    )
+    assert.match(html, /a\[x-apple-data-detectors\]/)
+    assert.equal(hidden.test(html), false)
+    assert.match(html, /^<!DOCTYPE html>/)
+  }
+
+  assert.match(
+    mail.notifyHtml,
+    /class="contact-plain" style="color: #333333; text-decoration: none;">\+420 777 111 222</,
+  )
+  assert.match(
+    mail.notifyHtml,
+    /class="contact-plain" style="color: #333333; text-decoration: none;">jan@example\.cz</,
+  )
+  assert.match(
+    mail.clientHtml,
+    /class="contact-plain" style="color: #333333; text-decoration: none;">\+420 776 722 175</,
+  )
+  assert.match(
+    mail.clientHtml,
+    /class="contact-plain" style="color: #333333; text-decoration: none;">\+420 777 400 256</,
+  )
+  assert.match(
+    mail.clientHtml,
+    /class="contact-plain" style="color: #333333; text-decoration: none;">info@hnedpenize\.cz</,
+  )
+  assert.match(mail.clientHtml, /text-decoration: underline;/)
+
+  assert.doesNotMatch(mail.notifyText, /(?:tel|mailto|sms):/i)
+  assert.doesNotMatch(mail.clientText, /(?:tel|mailto|sms):/i)
+  assert.match(mail.notifyText, /Telefon: \+420 777 111 222/)
+  assert.match(mail.notifyText, /E-mail: jan@example\.cz/)
+  assert.match(mail.clientText, /Telefon: \+420 776 722 175 \/ \+420 777 400 256/)
+  assert.match(mail.clientText, /E-mail: info@hnedpenize\.cz/)
+  assert.match(mail.notifySubject, /\[hnedpenize\.cz\] Jan Novák – Nová poptávka/)
+  assert.equal(mail.clientSubject, "Potvrzení přijetí poptávky – Hnedpenize.cz")
+
+  const callback = build({ source: "cta", email: undefined, name: undefined, amount: undefined })
+  assert.match(callback.notifyHtml, />---</)
+  assert.doesNotMatch(callback.notifyHtml, /mailto:/i)
+  assert.match(callback.notifyHtml, /\+420 777 111 222/)
+  assert.match(callback.notifySubject, /Callback/)
+})
+
 test("contract length that already includes the unit is not doubled", () => {
   const mail = build({
     assetType: "Automobil",
